@@ -23,11 +23,7 @@ export interface IUserResponseDTO {
   timesGotHelped: number;
   latitude?: number;
   longitude?: number;
-  reputation?: {
-    positive: number;
-    negative: number;
-    total: number;
-  };
+  reputation: number; // Average rating (0.00 to 5.00)
   token: string;
 }
 
@@ -49,6 +45,22 @@ export interface IReputationDTO {
   positive: number;
   negative: number;
   total: number;
+}
+
+export interface IFeedbackDTO {
+  id?: string;
+  comment: string;
+  rating: number;
+  authorId: string;
+  authorName: string;
+  authorPhotoLink?: string;
+  recipientId: string;
+  conversationId?: string;
+  requestId?: string;
+  isAnonymous?: boolean;
+  status?: 'active' | 'hidden' | 'reported';
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export interface IRequestDTO {

@@ -96,13 +96,6 @@ export default class UserService {
                         [Op.between]: [longitude - radiusInDegrees, longitude + radiusInDegrees]
                     }
                 },
-                include: [
-                    {
-                        model: options.database.reputation,
-                        as: 'reputation',
-                        required: false
-                    }
-                ],
                 limit,
                 transaction,
                 order: [

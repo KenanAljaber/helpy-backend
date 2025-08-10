@@ -59,6 +59,7 @@ export default class AuthService {
         timesGotHelped: user.timesGotHelped,
         latitude: user.latitude,
         longitude: user.longitude,
+        reputation: 0,
         token,
       };
     } catch (error) {
@@ -107,6 +108,7 @@ export default class AuthService {
         timesGotHelped: user.timesGotHelped,
         latitude: user.latitude,
         longitude: user.longitude,
+        reputation: user.reputation,
         token,
       };
       await SequelizeRepository.commitTransaction(this.options);

@@ -3,10 +3,11 @@ import dotenv from 'dotenv';
 import models from '../database';
 import RoleSeeder from './roleSeeder';
 import UserSeeder from './userSeeder';
-import ReputationSeeder from './reputationSeeder';
+// Removed reputation seeder import
 import RequestSeeder from './requestSeeder';
 import ConversationSeeder from './conversationSeeder';
 import MessageSeeder from './messageSeeder';
+import FeedbackSeeder from './feedbackSeeder';
 
 dotenv.config({ path: ".env" });
 
@@ -31,10 +32,11 @@ class Seeder {
       // Run seeders in order (due to dependencies)
       await this.seedRoles();
       await this.seedUsers();
-      await this.seedReputations();
+      // Removed reputation seeding since we now use simple decimal field
       await this.seedRequests();
       await this.seedConversations();
       await this.seedMessages();
+      await this.seedFeedbacks();
 
       console.log('✅ Seeding completed successfully!');
     } catch (error) {
@@ -57,12 +59,7 @@ class Seeder {
     console.log('✅ Users seeded');
   }
 
-  private async seedReputations() {
-    console.log('⭐ Seeding reputations...');
-    const reputationSeeder = new ReputationSeeder(this.database);
-    await reputationSeeder.seed();
-    console.log('✅ Reputations seeded');
-  }
+  // Removed seedReputations method since we now use simple decimal field
 
   private async seedRequests() {
     console.log('📝 Seeding requests...');
@@ -83,6 +80,13 @@ class Seeder {
     const messageSeeder = new MessageSeeder(this.database);
     await messageSeeder.seed();
     console.log('✅ Messages seeded');
+  }
+
+  private async seedFeedbacks() {
+    console.log('⭐ Seeding feedbacks...');
+    const feedbackSeeder = new FeedbackSeeder(this.database);
+    await feedbackSeeder.seed();
+    console.log('✅ Feedbacks seeded');
   }
 }
 

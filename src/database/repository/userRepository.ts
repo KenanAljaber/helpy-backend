@@ -11,13 +11,6 @@ export default class UserRepository {
     const transaction = await SequelizeRepository.getTransaction(options);
     const user = await options.database.user.findOne({
       where: { email },
-      include: [
-        {
-          model: options.database.reputation,
-          as: 'reputation',
-          required: false
-        }
-      ],
       transaction,
     });
     return user;
@@ -27,13 +20,6 @@ export default class UserRepository {
     const transaction = await SequelizeRepository.getTransaction(options);
     const user = await options.database.user.findOne({
       where: { id },
-      include: [
-        {
-          model: options.database.reputation,
-          as: 'reputation',
-          required: false
-        }
-      ],
       transaction,
     });
     return user;
@@ -69,13 +55,7 @@ export default class UserRepository {
   ) {
     const transaction = await SequelizeRepository.getTransaction(options);
     let where: any = {};
-    let include: any = [
-      {
-        model: options.database.reputation,
-        as: 'reputation',
-        required: false
-      }
-    ];
+    let include: any = [];
     
     if (filter) {
       if (filter.email) {

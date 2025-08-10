@@ -62,6 +62,15 @@ export default (sequelize: any, DataTypes: any) => {
           key: 'id',
         },
       },
+      reputation: {
+        type: DataTypes.DECIMAL(3, 2), // Allows values like 4.75
+        allowNull: false,
+        defaultValue: 0.00,
+        validate: {
+          min: 0,
+          max: 5,
+        },
+      },
     },
     {
       timestamps: true,
@@ -79,6 +88,9 @@ export default (sequelize: any, DataTypes: any) => {
         {
           fields: ["roleId"],
         },
+        {
+          fields: ["reputation"],
+        },
       ],
     }
   );
@@ -90,9 +102,9 @@ export default (sequelize: any, DataTypes: any) => {
     User.belongsTo(models.role, {
       foreignKey: "roleId",
     });
-    User.hasOne(models.reputation, {
-      foreignKey: "userId",
-    });
+    // User.hasOne(models.reputation, {
+    //   foreignKey: "userId",
+    // });
     User.hasMany(models.request, {
       foreignKey: "requesterId",
       as: "requestsAsRequester",

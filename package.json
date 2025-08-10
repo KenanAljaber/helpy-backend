@@ -9,6 +9,7 @@
     "dev": "npx nodemon src/server.ts",
     "build": "npx tsc",
     "migrate": "npm run build && cpx .env dist/ && node src/migrations/create.js",
+    "migrate:reputation": "node src/migrations/add-reputation-field.js",
     "seed": "npx ts-node src/seeder/index.ts"
   },
   "author": "Kenan Aljaber",

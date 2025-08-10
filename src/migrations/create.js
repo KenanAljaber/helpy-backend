@@ -5,14 +5,14 @@ const models = require('../../dist/database').default;
         // Initialize models and get the database object
         const database = await models();
 
-//         console.log('Database models loaded successfully:', Object.keys(database));
-//    for (const modelName of Object.keys(database)) {
-//             const model = database[modelName];
-//             if (model?.destroy) {
-//                 await model.destroy({ where: {}, force: true });
-//                 console.log(`Table ${modelName} truncated.`);
-//             }
-//         }
+        console.log('Database models loaded successfully:', Object.keys(database));
+   for (const modelName of Object.keys(database)) {
+            const model = database[modelName];
+            if (model?.destroy) {
+                await model.destroy({ where: {}, force: true });
+                console.log(`Table ${modelName} truncated.`);
+            }
+        }
         // Synchronize the database schema
         await database.sequelize.sync({ alter: true });
         console.log('Database synchronized successfully.');
