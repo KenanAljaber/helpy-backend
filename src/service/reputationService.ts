@@ -12,7 +12,7 @@ export default class ReputationService {
   }
 
   async createReputation(data: IReputationDTO) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Check if user exists
       const user = await UserRepository.findById(data.userId, this.options);
@@ -39,7 +39,7 @@ export default class ReputationService {
   }
 
   async getReputationByUserId(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const reputation = await ReputationRepository.findByUserId(
         userId,
@@ -62,13 +62,12 @@ export default class ReputationService {
       await SequelizeRepository.commitTransaction(this.options);
       return reputation;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async updateReputation(userId: string, data: Partial<IReputationDTO>) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const reputation = await ReputationRepository.findByUserId(
         userId,
@@ -92,7 +91,7 @@ export default class ReputationService {
   }
 
   async addPositiveRating(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Ensure reputation exists
       await this.getReputationByUserId(userId);
@@ -110,7 +109,7 @@ export default class ReputationService {
   }
 
   async addNegativeRating(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Ensure reputation exists
       await this.getReputationByUserId(userId);
@@ -128,7 +127,7 @@ export default class ReputationService {
   }
 
   async getReputationStats(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const reputation = await ReputationRepository.findByUserId(
         userId,
@@ -167,7 +166,7 @@ export default class ReputationService {
   }
 
   async getAllReputations(filter: any, offset: number = 0, limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const reputations = await ReputationRepository.findAll(
         filter,
@@ -184,7 +183,7 @@ export default class ReputationService {
   }
 
   async deleteReputation(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const reputation = await ReputationRepository.findByUserId(
         userId,
@@ -207,7 +206,7 @@ export default class ReputationService {
   }
 
   async getTopRatedUsers(limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const reputations = await ReputationRepository.findAll(
         {},

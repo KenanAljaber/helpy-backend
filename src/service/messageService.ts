@@ -13,7 +13,7 @@ export default class MessageService {
   }
 
   async sendMessage(data: IMessageDTO) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Check if sender exists
       const sender = await UserRepository.findById(data.senderId, this.options);
@@ -36,9 +36,9 @@ export default class MessageService {
       }
 
       // Check if conversation is active
-      if (conversation.status !== "active") {
-        throw new ErrorWithMessage("Cannot send message to inactive conversation", 400);
-      }
+      // if (conversation.status !== "active") {
+      //   throw new ErrorWithMessage("Cannot send message to inactive conversation", 400);
+      // }
 
       // Validate message content based on type
       if (!this.isValidMessageContent(data.type, data.content, data.imageUrl, data.latitude, data.longitude)) {
@@ -65,6 +65,36 @@ export default class MessageService {
       // based on the actual unread messages for each user
 
       await SequelizeRepository.commitTransaction(this.options);
+
+      // Send real-time notification via WebSocket
+      try {
+        const globalSocketService = (global as any).socketService;
+        if (globalSocketService) {
+          // Send to conversation room
+          globalSocketService.sendMessageToConversation(data.conversationId, {
+            type: 'new_message',
+            message: message,
+            conversationId: data.conversationId
+          });
+
+          // Send individual notification to recipient
+          const recipientId = conversation.user1Id === data.senderId ? conversation.user2Id : conversation.user1Id;
+          globalSocketService.sendNotificationToUser(recipientId, {
+            type: 'new_message',
+            message: message,
+            sender: {
+              id: sender.id,
+              name: sender.name,
+              photoLink: sender.photoLink
+            },
+            conversationId: data.conversationId
+          });
+        }
+      } catch (socketError) {
+        console.error('WebSocket notification failed:', socketError);
+        // Don't fail the message send if WebSocket fails
+      }
+
       return message;
     } catch (error) {
       await SequelizeRepository.rollbackTransaction(this.options);
@@ -94,7 +124,6 @@ export default class MessageService {
   }
 
   async getMessageById(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const message = await MessageRepository.findById(id, this.options);
       if (!message) {
@@ -114,10 +143,8 @@ export default class MessageService {
         throw new ErrorWithMessage("Not authorized to access this message", 403);
       }
 
-      await SequelizeRepository.commitTransaction(this.options);
       return message;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
@@ -128,7 +155,6 @@ export default class MessageService {
     offset: number = 0,
     limit: number = 50
   ) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       // Check if user is part of the conversation
       const conversation = await ConversationRepository.findById(
@@ -150,32 +176,27 @@ export default class MessageService {
         this.options
       );
 
-      await SequelizeRepository.commitTransaction(this.options);
       // Return just the rows array for the frontend
       return messages.rows || messages;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getUnreadMessages(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const messages = await MessageRepository.findUnreadByUserId(
         userId,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return messages;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async markMessageAsRead(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const message = await MessageRepository.findById(id, this.options);
       if (!message) {
@@ -210,7 +231,7 @@ export default class MessageService {
   }
 
   async markAllMessagesAsRead(conversationId: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Check if user is part of the conversation
       const conversation = await ConversationRepository.findById(
@@ -243,7 +264,7 @@ export default class MessageService {
   }
 
   async updateMessage(id: string, data: Partial<IMessageDTO>, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const message = await MessageRepository.findById(id, this.options);
       if (!message) {
@@ -270,7 +291,7 @@ export default class MessageService {
   }
 
   async deleteMessage(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const message = await MessageRepository.findById(id, this.options);
       if (!message) {
@@ -292,23 +313,19 @@ export default class MessageService {
   }
 
   async searchMessages(query: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const messages = await MessageRepository.searchMessages(
         query,
         userId,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return messages;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getMessagesByType(type: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const messages = await MessageRepository.findByType(type, this.options);
       
@@ -323,28 +340,22 @@ export default class MessageService {
         userConversationIds.includes(message.conversationId)
       );
 
-      await SequelizeRepository.commitTransaction(this.options);
       return filteredMessages;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getMessageStats(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const stats = await MessageRepository.getMessageStats(userId, this.options);
-      await SequelizeRepository.commitTransaction(this.options);
       return stats;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getLastMessageByConversationId(conversationId: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       // Check if user is part of the conversation
       const conversation = await ConversationRepository.findById(
@@ -363,10 +374,8 @@ export default class MessageService {
         conversationId,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return message;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }

@@ -36,6 +36,8 @@ export default class MessageRepository {
     options: IRepositoryOptions
   ) {
     const transaction = await SequelizeRepository.getTransaction(options);
+    console.log(`[+] findByConversationId: ${conversationId}`);
+    
     const messages = await options.database.message.findAll({
       where: { conversationId },
       include: [
@@ -58,8 +60,10 @@ export default class MessageRepository {
     options: IRepositoryOptions
   ) {
     const transaction = await SequelizeRepository.getTransaction(options);
+    console.log(`[+] findByConversationIdPaginated: ${conversationId}`);
     const messages = await options.database.message.findAndCountAll({
       where: { conversationId },
+      order: [['createdAt', 'DESC']],
       include: [
         {
           model: options.database.user,
@@ -67,11 +71,11 @@ export default class MessageRepository {
           attributes: ["id", "name", "email", "photoLink"],
         },
       ],
-      order: [["createdAt", "ASC"]],
       offset,
       limit,
       transaction,
     });
+    messages.rows = messages.rows.reverse();
     return messages;
   }
 

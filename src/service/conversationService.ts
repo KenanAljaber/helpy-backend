@@ -14,7 +14,7 @@ export default class ConversationService {
   }
 
   async createConversation(data: IConversationDTO) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Check if users exist
       const user1 = await UserRepository.findById(data.user1Id, this.options);
@@ -76,7 +76,6 @@ export default class ConversationService {
   }
 
   async getConversationById(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const conversation = await ConversationRepository.findById(id, this.options);
       if (!conversation) {
@@ -88,16 +87,13 @@ export default class ConversationService {
         throw new ErrorWithMessage("Not authorized to access this conversation", 403);
       }
 
-      await SequelizeRepository.commitTransaction(this.options);
       return conversation;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getConversationsByUserId(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const conversations = await ConversationRepository.findByUserId(
         userId,
@@ -140,16 +136,13 @@ export default class ConversationService {
         })
       );
 
-      await SequelizeRepository.commitTransaction(this.options);
       return conversationsWithLastMessage;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getConversationByRequestId(requestId: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const conversation = await ConversationRepository.findByRequestId(
         requestId,
@@ -165,16 +158,14 @@ export default class ConversationService {
         throw new ErrorWithMessage("Not authorized to access this conversation", 403);
       }
 
-      await SequelizeRepository.commitTransaction(this.options);
       return conversation;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async updateConversation(id: string, data: Partial<IConversationDTO>, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const conversation = await ConversationRepository.findById(id, this.options);
       if (!conversation) {
@@ -200,7 +191,7 @@ export default class ConversationService {
   }
 
   async updateConversationStatus(id: string, status: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const conversation = await ConversationRepository.findById(id, this.options);
       if (!conversation) {
@@ -226,7 +217,7 @@ export default class ConversationService {
   }
 
   async markConversationAsRead(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const conversation = await ConversationRepository.findById(id, this.options);
       if (!conversation) {
@@ -247,28 +238,26 @@ export default class ConversationService {
       await SequelizeRepository.commitTransaction(this.options);
       return { success: true };
     } catch (error) {
+      console.log(`[-] markConversationAsRead: ${error}`);
       await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getUnreadCount(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const unreadCount = await ConversationRepository.getUnreadCount(
         userId,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return { unreadCount };
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async deleteConversation(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const conversation = await ConversationRepository.findById(id, this.options);
       if (!conversation) {
@@ -294,7 +283,6 @@ export default class ConversationService {
   }
 
   async getAllConversations(filter: any, offset: number = 0, limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const conversations = await ConversationRepository.findAll(
         filter,
@@ -302,10 +290,8 @@ export default class ConversationService {
         limit,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return conversations;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
@@ -327,9 +313,18 @@ export default class ConversationService {
   }
 
   async getConversationWithMessages(id: string, userId: string, offset: number = 0, limit: number = 50) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
-      const conversation = await this.getConversationById(id, userId);
+      // Get conversation without transaction (read-only)
+      const conversation = await ConversationRepository.findById(id, this.options);
+      if (!conversation) {
+        throw new ErrorWithMessage("Conversation not found", 404);
+      }
+
+      // Check if user is part of this conversation
+      if (conversation.user1Id !== userId && conversation.user2Id !== userId) {
+        throw new ErrorWithMessage("Not authorized to access this conversation", 403);
+      }
+
       const messages = await MessageRepository.findByConversationIdPaginated(
         id,
         offset,
@@ -337,14 +332,12 @@ export default class ConversationService {
         this.options
       );
 
-      await SequelizeRepository.commitTransaction(this.options);
       return {
         conversation,
         messages: messages.rows.reverse(), // Reverse to get chronological order
         totalMessages: messages.count,
       };
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }

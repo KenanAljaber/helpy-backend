@@ -34,7 +34,7 @@ export default class UserService {
     }
 
     async update(id: string, data: IUserUpdateDTO, options: IServiceOptions) {
-        const transaction= await SequelizeRepository.getTransaction(options);
+        const transaction= await SequelizeRepository.beginTransaction(options);
         try {
             const user = await UserRepository.update(id, data, { ...options, transaction });
             await SequelizeRepository.commitTransaction(options);
@@ -48,7 +48,7 @@ export default class UserService {
     }
 
     async delete(id: string, options: IServiceOptions) {
-        const transaction= await SequelizeRepository.getTransaction(options);
+        const transaction= await SequelizeRepository.beginTransaction(options);
         try {
             const user = await UserRepository.delete(id, { ...options, transaction });
             await SequelizeRepository.commitTransaction(options);
@@ -81,8 +81,6 @@ export default class UserService {
         options: IServiceOptions
     ) {
         try {
-            const transaction = await SequelizeRepository.getTransaction(options);
-            
             // Convert radius from meters to degrees (approximate)
             const radiusInDegrees = radius / 111000; // 1 degree ≈ 111km
             
@@ -97,18 +95,15 @@ export default class UserService {
                     }
                 },
                 limit,
-                transaction,
                 order: [
                     ['createdAt', 'DESC']
                 ]
             });
             
-            await SequelizeRepository.commitTransaction(options);
             return users;
             
         } catch (error) {
-            await SequelizeRepository.rollbackTransaction(options);
-            throw error
+            throw error;
         }
     }
 }

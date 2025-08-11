@@ -13,7 +13,7 @@ export default class RequestService {
   }
 
   async createRequest(data: IRequestDTO) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Check if requester exists
       const requester = await UserRepository.findById(data.requesterId, this.options);
@@ -64,52 +64,42 @@ export default class RequestService {
   }
 
   async getRequestById(id: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const request = await RequestRepository.findById(id, this.options);
       if (!request) {
         throw new ErrorWithMessage("Request not found", 404);
       }
-      await SequelizeRepository.commitTransaction(this.options);
       return request;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getRequestsByRequesterId(requesterId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const requests = await RequestRepository.findByRequesterId(
         requesterId,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return requests;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getRequestsByHelperId(helperId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const requests = await RequestRepository.findByHelperId(
         helperId,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return requests;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getNearbyRequests(latitude: number, longitude: number, radius: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const requests = await RequestRepository.findNearbyRequests(
         latitude,
@@ -117,16 +107,14 @@ export default class RequestService {
         radius,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return requests;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async updateRequestStatus(id: string, status: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const request = await RequestRepository.findById(id, this.options);
       if (!request) {
@@ -239,7 +227,7 @@ export default class RequestService {
   }
 
   async updateRequest(id: string, data: Partial<IRequestDTO>, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const request = await RequestRepository.findById(id, this.options);
       if (!request) {
@@ -270,7 +258,7 @@ export default class RequestService {
   }
 
   async deleteRequest(id: string, userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const request = await RequestRepository.findById(id, this.options);
       if (!request) {
@@ -297,7 +285,6 @@ export default class RequestService {
   }
 
   async getAllRequests(filter: any, offset: number = 0, limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const requests = await RequestRepository.findAll(
         filter,
@@ -305,22 +292,17 @@ export default class RequestService {
         limit,
         this.options
       );
-      await SequelizeRepository.commitTransaction(this.options);
       return requests;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getRequestStats(userId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const stats = await RequestRepository.getRequestStats(userId, this.options);
-      await SequelizeRepository.commitTransaction(this.options);
       return stats;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }

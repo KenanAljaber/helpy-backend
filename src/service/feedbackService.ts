@@ -14,7 +14,7 @@ export default class FeedbackService {
   }
 
   async createFeedback(data: IFeedbackDTO, authorId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       // Validate rating
       if (data.rating < 1 || data.rating > 5) {
@@ -92,31 +92,25 @@ export default class FeedbackService {
   }
 
   async getFeedbackById(id: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const feedback = await FeedbackRepository.findById(id, this.options);
       if (!feedback) {
         throw new ErrorWithMessage("Feedback not found", 404);
       }
-
-      await SequelizeRepository.commitTransaction(this.options);
       return feedback;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getFeedbacksByRecipientId(recipientId: string, offset: number = 0, limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const feedbacks = await FeedbackRepository.findByRecipientId(recipientId, this.options);
       
       // Apply pagination
       const paginatedFeedbacks = feedbacks.slice(offset, offset + limit);
       const total = feedbacks.length;
-
-      await SequelizeRepository.commitTransaction(this.options);
+;
       return {
         feedbacks: paginatedFeedbacks,
         total,
@@ -124,13 +118,11 @@ export default class FeedbackService {
         limit,
       };
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getFeedbacksByAuthorId(authorId: string, offset: number = 0, limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const feedbacks = await FeedbackRepository.findByAuthorId(authorId, this.options);
       
@@ -138,7 +130,6 @@ export default class FeedbackService {
       const paginatedFeedbacks = feedbacks.slice(offset, offset + limit);
       const total = feedbacks.length;
 
-      await SequelizeRepository.commitTransaction(this.options);
       return {
         feedbacks: paginatedFeedbacks,
         total,
@@ -146,13 +137,12 @@ export default class FeedbackService {
         limit,
       };
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async updateFeedback(id: string, data: Partial<IFeedbackDTO>, authorId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const feedback = await FeedbackRepository.findById(id, this.options);
       if (!feedback) {
@@ -179,7 +169,7 @@ export default class FeedbackService {
   }
 
   async deleteFeedback(id: string, authorId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const feedback = await FeedbackRepository.findById(id, this.options);
       if (!feedback) {
@@ -201,63 +191,53 @@ export default class FeedbackService {
   }
 
   async getAllFeedbacks(filter: any, offset: number = 0, limit: number = 10) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    
     try {
       const feedbacks = await FeedbackRepository.findAll(filter, offset, limit, this.options);
       await SequelizeRepository.commitTransaction(this.options);
       return feedbacks;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
+      
       throw error;
     }
   }
 
   async getAverageRating(recipientId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const stats = await FeedbackRepository.getAverageRating(recipientId, this.options);
-      await SequelizeRepository.commitTransaction(this.options);
       return stats;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getRatingDistribution(recipientId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const distribution = await FeedbackRepository.getRatingDistribution(recipientId, this.options);
-      await SequelizeRepository.commitTransaction(this.options);
       return distribution;
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async getFeedbackStats(recipientId: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
     try {
       const [averageRating, distribution] = await Promise.all([
         FeedbackRepository.getAverageRating(recipientId, this.options),
         FeedbackRepository.getRatingDistribution(recipientId, this.options),
       ]);
-
-      await SequelizeRepository.commitTransaction(this.options);
       return {
         averageRating: averageRating.averageRating,
         totalRatings: averageRating.totalRatings,
         distribution,
       };
     } catch (error) {
-      await SequelizeRepository.rollbackTransaction(this.options);
       throw error;
     }
   }
 
   async reportFeedback(id: string, reporterId: string, reason: string) {
-    const transaction = await SequelizeRepository.getTransaction(this.options);
+    const transaction = await SequelizeRepository.beginTransaction(this.options);
     try {
       const feedback = await FeedbackRepository.findById(id, this.options);
       if (!feedback) {
